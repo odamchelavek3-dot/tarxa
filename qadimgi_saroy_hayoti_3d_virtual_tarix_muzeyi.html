@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qadimgi Saroy Hayoti — 3D Virtual Tarix Muzeyi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-light: #f3d67c;
+      --brown: #4a2c18;
+      --brown-dark: #26160c;
+      --beige: #efe4ce;
+      --navy: #0e2240;
+      --navy-deep: #071324;
+      --turquoise: #1d9ba1;
+      --glass: rgba(11, 27, 50, 0.78);
+      --glass-strong: rgba(8, 20, 38, 0.9);
+      --border: rgba(212, 175, 55, 0.35);
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top, #17345f 0%, #091529 65%, #050c17 100%);
+      color: var(--beige);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Loading screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #163661 0%, #081529 70%, #040b15 100%);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-emblem {
+      width: 84px;
+      height: 84px;
+      margin-bottom: 20px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2.5px solid rgba(212, 175, 55, 0.22);
+      border-top-color: var(--gold);
+      border-right-color: var(--turquoise);
+      animation: spin 1.6s linear infinite;
+    }
+
+    .loader-ring.inner {
+      inset: 12px;
+      border-top-color: var(--gold-light);
+      border-bottom-color: var(--gold);
+      animation-duration: 2.2s;
+      animation-direction: reverse;
+    }
+
+    .loader-star {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%,100% { transform: scale(0.92); opacity: 0.85; } 50% { transform: scale(1.08); opacity: 1; } }
+
+    .loader-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(22px, 4vw, 34px);
+      color: var(--gold-light);
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .loader-sub {
+      font-size: 14px;
+      color: rgba(239, 228, 206, 0.8);
+      max-width: 420px;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .loader-bar {
+      width: min(300px, 80vw);
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .loader-bar-fill {
+      width: 25%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--turquoise), var(--gold-light), var(--gold));
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    #loader-status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: rgba(243, 214, 124, 0.78);
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-crest {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(29, 155, 161, 0.24));
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-crest svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--gold-light);
+    }
+
+    .brand-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(14px, 1.9vw, 18px);
+      color: var(--gold-light);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .brand-era {
+      font-size: 11px;
+      color: rgba(239, 228, 206, 0.78);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--beige);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.22s ease;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.18);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #c9a12d, #a17918);
+      color: #161006;
+      border-color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    .btn.primary:hover {
+      background: linear-gradient(135deg, #e0bc4a, #b68a1f);
+      color: #120c04;
+    }
+
+    .btn.active {
+      background: rgba(29, 155, 161, 0.34);
+      border-color: #4dd0d6;
+      color: #ffffff;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Right Side Panel */
+    .side-panel {
+      position: fixed;
+      top: 78px;
+      right: 14px;
+      bottom: 84px;
+      width: 320px;
+      max-width: calc(100vw - 28px);
+      z-index: 18;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .side-panel.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+      background: rgba(6, 16, 30, 0.55);
+    }
+
+    .panel-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: rgba(239, 228, 206, 0.72);
+      padding: 12px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .panel-tab.active {
+      color: var(--gold-light);
+      border-bottom-color: var(--gold);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.4) transparent;
+    }
+
+    .panel-body::-webkit-scrollbar { width: 5px; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.4); border-radius: 99px; }
+
+    .panel-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .list-item {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.18);
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      color: var(--beige);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .list-item:hover, .list-item.active {
+      background: rgba(212, 175, 55, 0.15);
+      border-color: var(--gold);
+      transform: translateX(2px);
+    }
+
+    .list-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff6e1;
+    }
+
+    .list-item-sub {
+      font-size: 11px;
+      color: rgba(239, 228, 206, 0.72);
+      margin-top: 2px;
+    }
+
+    .list-badge {
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 99px;
+      background: rgba(29, 155, 161, 0.25);
+      color: #7de4e8;
+      border: 1px solid rgba(77, 208, 214, 0.3);
+      flex-shrink: 0;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .control-grid .btn {
+      justify-content: center;
+      padding: 10px 8px;
+      font-size: 12px;
+    }
+
+    .hint-box {
+      background: rgba(212, 175, 55, 0.09);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(239, 228, 206, 0.9);
+      margin-top: 8px;
+    }
+
+    /* Object Info Popup (Bottom-Left) */
+    .info-card {
+      position: fixed;
+      left: 14px;
+      bottom: 84px;
+      width: min(390px, calc(100vw - 28px));
+      z-index: 22;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+    }
+
+    .info-card.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .info-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .info-card-kicker {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #6fdbe0;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .info-card-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 17px;
+      color: var(--gold-light);
+      line-height: 1.25;
+    }
+
+    .close-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      color: var(--beige);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: var(--gold);
+    }
+
+    .info-card-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(239, 228, 206, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .info-card-meta {
+      background: rgba(212, 175, 55, 0.1);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 8px 8px 0;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #f8e8be;
+    }
+
+    /* Bottom Tour / Navigation Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 21;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .tour-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tour-bar::-webkit-scrollbar { display: none; }
+
+    .tour-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .tour-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(239, 228, 206, 0.28);
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+
+    .tour-dot.active {
+      width: 24px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--turquoise), var(--gold-light));
+    }
+
+    .tour-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-light);
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .quick-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Historical Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 10, 20, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      width: min(860px, 100%);
+      max-height: min(86vh, 720px);
+      background: linear-gradient(160deg, rgba(14, 34, 64, 0.97), rgba(8, 20, 38, 0.98));
+      border: 1px solid var(--gold);
+      border-radius: 18px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 20px;
+      color: var(--gold-light);
+    }
+
+    .modal-content {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .modal-nav {
+      border-right: 1px solid rgba(212, 175, 55, 0.2);
+      padding: 12px;
+      overflow-y: auto;
+      background: rgba(5, 13, 25, 0.45);
+    }
+
+    .topic-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(239, 228, 206, 0.82);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .topic-btn:hover {
+      background: rgba(212, 175, 55, 0.12);
+      color: #fff;
+    }
+
+    .topic-btn.active {
+      background: rgba(212, 175, 55, 0.2);
+      border-color: var(--gold);
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    .modal-article {
+      padding: 20px 24px;
+      overflow-y: auto;
+      line-height: 1.68;
+      font-size: 14px;
+      color: rgba(239, 228, 206, 0.94);
+    }
+
+    .modal-article h3 {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 21px;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .modal-article p {
+      margin-bottom: 12px;
+    }
+
+    .modal-article ul {
+      margin: 8px 0 14px 20px;
+    }
+
+    .modal-article li {
+      margin-bottom: 6px;
+    }
+
+    .fact-callout {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(29, 155, 161, 0.14);
+      border: 1px solid rgba(77, 208, 214, 0.35);
+      font-size: 13px;
+    }
+
+    /* Fallback Panel if WebGL/CDN fails */
+    #fallback-view {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #17345f, #081529);
+      text-align: center;
+    }
+
+    .fallback-card {
+      max-width: 560px;
+      background: var(--glass-strong);
+      border: 1px solid var(--gold);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .fallback-card h2 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .fallback-card p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(239, 228, 206, 0.9);
+      margin-bottom: 16px;
+    }
+
+    /* Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      background: rgba(8, 20, 38, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transform: translate(-50%, -135%);
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    #hover-tooltip.visible { opacity: 1; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 50;
+      background: rgba(8, 20, 38, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .side-panel {
+        top: auto;
+        left: 14px;
+        right: 14px;
+        bottom: 78px;
+        width: auto;
+        max-height: 46vh;
+      }
+      .side-panel.collapsed {
+        transform: translateY(calc(100% + 24px));
+      }
+      .info-card {
+        bottom: 78px;
+        left: 14px;
+        right: 14px;
+        width: auto;
+      }
+      .modal-content {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .modal-nav {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      }
+      .topic-btn {
+        white-space: nowrap;
+        width: auto;
+        margin-bottom: 0;
+      }
+      .bottom-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .quick-controls {
+        justify-content: space-between;
+      }
+      .btn {
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .brand-era { display: none; }
+      .top-actions .btn-label { display: none; }
+      .top-actions .btn { padding: 9px; }
+      .tour-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-emblem">
+      <div class="loader-ring"></div>
+      <div class="loader-ring inner"></div>
+      <div class="loader-star"></div>
+    </div>
+    <h1 class="loader-title">Qadimgi Saroy Hayoti</h1>
+    <p class="loader-sub">Temuriylar davri (XIV–XV asrlar) me’morchiligi asosida yaratilgan interaktiv 3D virtual tarix muzeyi</p>
+    <div class="loader-bar"><div class="loader-bar-fill" id="loader-bar-fill"></div></div>
+    <div id="loader-status">Saroy muhiti tayyorlanmoqda…</div>
+  </div>
+
+  <!-- 3D Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Fallback View (if CDN or WebGL unavailable) -->
+  <div id="fallback-view">
+    <div class="fallback-card">
+      <h2>3D muhit yuklanmadi</h2>
+      <p>Three.js kutubxonasi yoki WebGL grafik rejimi bu qurilmada ishga tushmadi. Shunga qaramay, saroy haqidagi barcha tarixiy ma’lumotlarni o‘qishingiz mumkin.</p>
+      <button class="btn primary" id="fallback-open-history">Tarixiy ma’lumotlarni ochish</button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="top-bar">
+    <div class="brand-card">
+      <div class="brand-crest">
+        <svg viewBox="0 0 24 24"><path d="M12 2L15 8.5L22 9.5L17 14.5L18.2 21.5L12 18.2L5.8 21.5L7 14.5L2 9.5L9 8.5L12 2Z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">Qadimgi Saroy Hayoti</div>
+        <div class="brand-era">Temuriylar davri • XIV–XV asrlar (Oqsaroy va Ko‘ksaroy uslubida)</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-history" title="Tarixiy ma’lumotlar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="btn-label">Tarixiy qo‘llanma</span>
+      </button>
+      <button class="btn" id="btn-lighting" title="Kunduz / Shom yoritishi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="btn-label" id="lighting-label">Kunduz</span>
+      </button>
+      <button class="btn" id="btn-toggle-panel" title="Yon panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        <span class="btn-label">Xonalar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Right Side Panel -->
+  <aside class="side-panel" id="side-panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-tab="rooms">Xonalar</button>
+      <button class="panel-tab" data-tab="objects">Obyektlar (14)</button>
+      <button class="panel-tab" data-tab="controls">Boshqaruv</button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+
+  <!-- Object Info Card -->
+  <section class="info-card" id="info-card">
+    <div class="info-card-header">
+      <div>
+        <div class="info-card-kicker" id="info-card-kicker">Saroy eksponati</div>
+        <h3 class="info-card-title" id="info-card-title">—</h3>
+      </div>
+      <button class="close-btn" id="info-card-close" aria-label="Yopish">&times;</button>
+    </div>
+    <p class="info-card-text" id="info-card-text"></p>
+    <div class="info-card-meta" id="info-card-meta"></div>
+  </section>
+
+  <!-- Bottom Tour & Quick Controls Bar -->
+  <footer class="bottom-bar">
+    <div class="tour-bar">
+      <button class="btn primary" id="btn-tour-toggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Sayohat</span>
+      </button>
+      <button class="btn" id="btn-tour-prev" title="Oldingi joy">←</button>
+      <div class="tour-dots" id="tour-dots"></div>
+      <button class="btn" id="btn-tour-next" title="Keyingi joy">→</button>
+      <span class="tour-label" id="tour-label">1 / 7: Tashqi ko‘rinish</span>
+    </div>
+
+    <div class="quick-controls">
+      <button class="btn" id="btn-gate">Darvoza: Yopiq</button>
+      <button class="btn" id="btn-doors">Eshiklar: Yopiq</button>
+      <button class="btn" id="btn-orbit">Avto-aylanish</button>
+      <button class="btn" id="btn-reset" title="Boshlang‘ich holat">↺</button>
+    </div>
+  </footer>
+
+  <!-- Historical Knowledge Modal -->
+  <div class="modal-backdrop" id="history-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Tarixiy Ma’lumotlar — 8-sinf uchun Qo‘llanma</h2>
+        <button class="close-btn" id="modal-close" aria-label="Yopish">&times;</button>
+      </div>
+      <div class="modal-content">
+        <nav class="modal-nav" id="modal-nav"></nav>
+        <article class="modal-article" id="modal-article"></article>
+      </div>
+    </div>
+  </div>
+
+  <div id="hover-tooltip"></div>
+  <div id="toast"></div>
+
+  <!-- Three.js & OrbitControls (Exact query-free CDN versions) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. VERIFIED HISTORICAL DATA (UZBEK LANGUAGE)
+      // ============================================================
+      const TOUR_STOPS = [
+        {
+          id: 'exterior',
+          title: '1. Saroyning tashqi ko‘rinishi',
+          badge: 'Umumiy',
+          pos: [0, 32, 82],
+          target: [0, 8, -2],
+          kicker: 'Sayohat bosqichi • 1 / 7',
+          desc: 'Temuriylar davri (XIV–XV asrlar) uslubidagi bu saroy Oqsaroy va Ko‘ksaroy an’analari asosida yaratilgan. U baland naqshli devorlar, burchak minoralari (guldasta) va moviy gumbazi bilan davlat qudratini namoyon etadi.',
+          fact: 'Tarixiy fakt: Shahrisabzdagi Oqsaroy (1380–1404) dastlab 73 metrga yaqin balandlikda bo‘lgan va peshtog‘i oy nurida jilolanib ko‘ringani uchun "Oqsaroy" deb atalgan.'
+        },
+        {
+          id: 'gate',
+          title: '2. Asosiy darvoza',
+          badge: 'Kirish',
+          pos: [0, 12, 54],
+          target: [0, 7.5, 31],
+          kicker: 'Sayohat bosqichi • 2 / 7',
+          desc: 'Keng saroy peshtog‘i — mehmonlar va elchilarni kutib oluvchi asosiy kirish qismi. Ulkan yog‘och darvoza tabaqalari zarb qilingan temir naqshlar bilan mustahkamlangan. Darvozani bosib ochib-yopishingiz mumkin!',
+          fact: 'Tarixiy fakt: Oqsaroy peshtog‘i ravog‘ining eni 22,5 metr bo‘lib, unda "Adolat — davlatning asosi va hukmdorlar shiori" degan hikmatli bitiklar o‘yib yozilgan.'
+        },
+        {
+          id: 'courtyard',
+          title: '3. Ichki hovli',
+          badge: 'Markaz',
+          pos: [16, 13, 21],
+          target: [0, 2.2, 7],
+          kicker: 'Sayohat bosqichi • 3 / 7',
+          desc: 'Katta ichki hovli saroyning yuragi hisoblanadi. Atrofida ravoqli ayvonlar, markazida esa salqinlik beruvchi favvora va hovuz joylashgan. Xizmatchilar bu yerdan turli xonalarga o‘tib-qaytgan.',
+          fact: 'Tarixiy fakt: Bobur yozishicha, Oqsaroyning o‘rtasida hovuz, to‘rida gumbazli katta qabulxona, yonlarida esa maslahatchilar xonasi va ayvonlar bo‘lgan.'
+        },
+        {
+          id: 'throne',
+          title: '4. Hukmdorning taxt xonasi',
+          badge: 'Asosiy zal',
+          pos: [0, 6.2, -5.5],
+          target: [0, 3.8, -24],
+          kicker: 'Sayohat bosqichi • 4 / 7',
+          desc: 'Bu saroyning eng muhtasham qismi — moviy gumbazli Taxt zali. Markazda baland supa ustida hukmdorning zarhal taxti, uning ortida esa girih va islimiy naqshli bezakli devor qad ko‘targan.',
+          fact: 'Tarixiy fakt: Samarqanddagi Ko‘ksaroy (1370) taxt zalida 1868-yilgacha mashhur Ko‘ktosh (moviy tosh) turgan. Taxtga o‘tirish marosimlari katta tantana bilan o‘tkazilgan.'
+        },
+        {
+          id: 'council',
+          title: '5. Majlis zali',
+          badge: 'Devonxona',
+          pos: [-11.5, 6.8, 3.5],
+          target: [-25, 2.8, -2],
+          kicker: 'Sayohat bosqichi • 5 / 7',
+          desc: 'Ustunli majlis zali (devonxona)da davlat ishlari, soliqlarni tartibga solish, qo‘shin va savdo masalalari vazirlar, olimlar hamda lashkarboshilar ishtirokida muhokama qilingan.',
+          fact: 'Tarixiy fakt: Saroydagi kengashlarda adolatli qaror qabul qilish uchun farmonlar yozilgan va maxsus muhr bilan tasdiqlangan.'
+        },
+        {
+          id: 'guest',
+          title: '6. Mehmon kutish xonasi',
+          badge: 'Mehmonxona',
+          pos: [12, 6.6, 4.5],
+          target: [25, 2.5, -2],
+          kicker: 'Sayohat bosqichi • 6 / 7',
+          desc: 'Chet el elchilari, olimlar va hurmatli mehmonlar uchun bezatilgan xona. Bu yerda gilamlar, past xontaxta, choynak-piyola, kitob javonlari va qimmatbaho idishlar mehmondo‘stlikni namoyon etgan.',
+          fact: 'Tarixiy fakt: 1404-yil 29-avgustda ispan elchisi Ruy Gonsales de Klavixo Shahrisabzga kelib, Oqsaroy koshinlari va hashamatidan nihoyatda hayratlanganini yozib qoldirgan.'
+        },
+        {
+          id: 'garden',
+          title: '7. Saroy bog‘i',
+          badge: 'Chorbog‘',
+          pos: [22, 14, -52],
+          target: [0, 3.5, -39],
+          kicker: 'Sayohat bosqichi • 7 / 7',
+          desc: 'Saroy ortidagi Chorbog‘ tipidagi bog‘da sarv va chinor daraxtlari, gulzorlar, ariqchalar hamda dam olish shiyponi joylashgan. Yozning issiq kunlarida bog‘ havoni salqin va xushbo‘y qilgan.',
+          fact: 'Tarixiy fakt: Amir Temur Samarqand atrofida Bog‘i Dilkusho, Bog‘i Chinor, Bog‘i Baland kabi o‘nlab go‘zal bog‘-saroylar barpo ettirgan.'
+        }
+      ];
+
+      const OBJECT_INFO = {
+        taxt: {
+          name: 'Hukmdorning katta taxti',
+          category: 'Taxt xonasi • 1 / 14',
+          role: 'Davlat rahbari — hukmdorning rasmiy o‘rni bo‘lib, qabul marosimlari va muhim farmonlarni e’lon qilishda ishlatilgan.',
+          significance: 'Moviy tosh (Ko‘ktosh an’anasi) va zarhal yog‘och o‘ymakorligi bilan bezatilgan supa hukmdorning adolati va davlat barqarorligining timsoli bo‘lgan.',
+          focusPos: [0, 5.2, -13],
+          focusTarget: [0, 3.4, -23.5]
+        },
+        taxt_devor: {
+          name: 'Taxt ortidagi bezakli devor',
+          category: 'Taxt xonasi • 2 / 14',
+          role: 'Taxtning salobatini oshiruvchi va zalga ulug‘vor me’moriy markaz beruvchi ravoqli mehrob-devor.',
+          significance: 'Lojuvard, feruza va oltin rangdagi girih (geometrik) va islimiy (o‘simliksimon) naqshlar Sharq xattotligi hamda koshinkorlik san’atining yuksak namunasidir.',
+          focusPos: [0, 7.2, -11.5],
+          focusTarget: [0, 5.8, -28]
+        },
+        ustun: {
+          name: 'Saroy ustunlari',
+          category: 'Majlis zali va ayvon • 3 / 14',
+          role: 'Baland shift va ravoqlarni ko‘tarib turuvchi, shu bilan birga xonaga yengillik va salobat beruvchi tayanchlar.',
+          significance: 'O‘ymakor yog‘och ustunlar tosh poydevor (kursi) ustiga o‘rnatilgan bo‘lib, bu namlikdan himoya qilgan va zilzilaga chidamlilikni oshirgan.',
+          focusPos: [-13, 5.5, 6],
+          focusTarget: [-19, 3.8, -1]
+        },
+        gilam: {
+          name: 'Bezakli gilamlar',
+          category: 'Taxt va mehmon xonasi • 4 / 14',
+          role: 'Xonalarga iliqlik, qulaylik va hashamat bag‘ishlovchi qo‘lda to‘qilgan saroy gilamlari.',
+          significance: 'Qizil, to‘q ko‘k va oltin ranglar uyg‘unligidagi naqshlar Samarqand, Buxoro va Xuroson to‘quvchilik maktablarining boy an’anasini aks ettiradi.',
+          focusPos: [0, 7.5, -6],
+          focusTarget: [0, 0.2, -16]
+        },
+        eshik: {
+          name: 'Yog‘och va naqshli eshiklar',
+          category: 'Ichki kirishlar • 5 / 14',
+          role: 'Xonalarni bir-biridan ajratib turuvchi, issiq-sovuqni saqlovchi va xavfsizlikni ta’minlovchi qopqoqlar. Bosib ochib-yopish mumkin!',
+          significance: 'Yong‘oq va chinor yog‘ochidan o‘yib yasalgan eshiklar ustalar mahoratining eng nozik ko‘rinishidir.',
+          focusPos: [14, 5.2, 6],
+          focusTarget: [17, 3.2, -2]
+        },
+        stol_kursi: {
+          name: 'Saroydagi stol va kursilar',
+          category: 'Majlis va mehmon xonasi • 6 / 14',
+          role: 'Davlat hujjatlari bilan ishlash, xaritalarni ko‘rib chiqish va mehmonlarga dasturxon yozish uchun ishlatilgan.',
+          significance: 'Sakkiz va olti qirrali naqshli stollar (xontaxta va yozuv stoli) Sharq yog‘ochsozlik san’atida geometrik mutanosiblik naqadar muhim bo‘lganini ko‘rsatadi.',
+          focusPos: [-19, 5.0, 2.5],
+          focusTarget: [-25, 1.8, -2]
+        },
+        qandil: {
+          name: 'Qandillar va chiroqlar',
+          category: 'Yoritish tizimi • 7 / 14',
+          role: 'Kechki qabullar va majlislar paytida saroy zallarini mayin, iliq nur bilan yoritgan.',
+          significance: 'Mis va jezdan yasalgan osma qandillar hamda devor mash’alalari "Shom" rejimida ayniqsa jonli ko‘rinadi.',
+          focusPos: [0, 7.0, -9],
+          focusTarget: [0, 7.6, -18]
+        },
+        kitob_javoni: {
+          name: 'Kitob javonlari',
+          category: 'Kutubxona va ilm • 8 / 14',
+          role: 'Tarixiy solnomalar, ilmiy asarlar, she’riy devonlar va davlat qonunlarini saqlash joyi.',
+          significance: 'Temuriylar saroyida ilm-fan va kitobat san’atiga katta e’tibor berilgan; ko‘plab hukmdorlar shaxsiy kutubxona va xattotlik ustaxonalariga ega bo‘lgan.',
+          focusPos: [-8, 4.8, -14],
+          focusTarget: [-12.5, 3.2, -23.5]
+        },
+        idish: {
+          name: 'Tarixiy idishlar',
+          category: 'Amaliy san’at • 9 / 14',
+          role: 'Saroy dasturxoni, mehmonlarni kutib olish va xona bezagi sifatida ishlatilgan sopol ko‘zalar, mis oftobalar va laganlar.',
+          significance: 'Ko‘k-oq sirkor sopol idishlar Buyuk Ipak yo‘li orqali savdo va madaniy almashinuv rivojlanganidan dalolat beradi.',
+          focusPos: [10, 4.5, -14],
+          focusTarget: [12, 2.0, -21]
+        },
+        sandiq: {
+          name: 'Bezakli sandiqlar',
+          category: 'Xazina va saqlash • 10 / 14',
+          role: 'Qimmatbaho liboslar, hujjatlar, sovg‘alar va tangalarni saqlash uchun temir belbog‘li yog‘och sandiqlar.',
+          significance: 'Mustahkam qulf va zarb qilingan naqshlar xavfsizlik hamda hunarmandchilik estetikasi birlashganini ko‘rsatadi.',
+          focusPos: [20, 4.6, 5],
+          focusTarget: [29, 1.5, -8]
+        },
+        favvora: {
+          name: 'Hovli favvorasi (Hovuz)',
+          category: 'Ichki hovli • 11 / 14',
+          role: 'Saroy hovlisida salqin mikroiqlim yaratgan va me’moriy manzaraga hayotiy go‘zallik qo‘shgan suv inshooti.',
+          significance: 'Oqsaroyda suv hatto tom tepasidagi hovuzdan qo‘rg‘oshin quvurlar orqali tushirilib, sharshara hosil qilgan — bu o‘rta asr muhandisligining yuksak yutug‘i!',
+          focusPos: [11, 7.5, 16],
+          focusTarget: [0, 1.6, 7]
+        },
+        daraxt: {
+          name: 'Saroy bog‘idagi daraxtlar',
+          category: 'Chorbog‘ • 12 / 14',
+          role: 'Soya-salqin beruvchi, havo tozalovchi va bog‘ni bezab turuvchi sarv, chinor hamda gulzorlar.',
+          significance: 'Sharq saroy me’morchiligida bog‘ inshootning ajralmas qismi bo‘lgan; ko‘pincha to‘rt bo‘lakka bo‘lingan (Chorbog‘) tartibda barpo etilgan.',
+          focusPos: [18, 11, -48],
+          focusTarget: [0, 4, -40]
+        },
+        naqsh: {
+          name: 'Devor naqshlari (Koshin va girih)',
+          category: 'Me’moriy bezak • 13 / 14',
+          role: 'Saroy devorlarini namlikdan himoya qilib, quyosh va oy nurida chiroyli jilolanishini ta’minlagan.',
+          significance: 'Feruza, lojuvard, oq va oltin rangli sirlangan g‘ishtlar — Temuriylar davri me’morchiligining o‘ziga xos "imzosi" hisoblanadi.',
+          focusPos: [10, 9.5, 29],
+          focusTarget: [8, 9.5, 27]
+        },
+        orindiq: {
+          name: 'Majlis zalidagi o‘rindiqlar',
+          category: 'Devonxona • 14 / 14',
+          role: 'Vazirlar, olimlar, shoirlar va lashkarboshilar kengash paytida o‘tiradigan baxmal yostiqli so‘ri va o‘rindiqlar.',
+          significance: 'O‘rindiqlarning tartibi martaba va hurmat darajasiga qarab belgilangan.',
+          focusPos: [-16, 4.8, 3.5],
+          focusTarget: [-26.5, 1.6, -2]
+        },
+        darvoza: {
+          name: 'Asosiy saroy darvozasi',
+          category: 'Tashqi kirish • Interaktiv',
+          role: 'Saroy hududiga kirish-chiqishni nazorat qiluvchi ulkan yog‘och darvoza. Bosish orqali ochib-yopish mumkin.',
+          significance: 'Darvoza yonida doimo soqchilar (yasovullar) turgan va kelgan elchilarni tartib bilan ichkariga kiritgan.',
+          focusPos: [0, 10, 48],
+          focusTarget: [0, 5.5, 30]
+        }
+      };
+
+      const HISTORY_TOPICS = [
+        {
+          id: 'role',
+          title: 'Qadimgi saroylar vazifasi',
+          html: `
+            <h3>Qadimgi saroylar qanday vazifani bajargan?</h3>
+            <p>Qadimgi O‘zbekiston va Sharq davlatlarida saroy faqat hukmdorning yashash joyi emas, balki butun mamlakat boshqariladigan <strong>siyosiy, ma’muriy va madaniy markaz</strong> bo‘lgan.</p>
+            <ul>
+              <li><strong>Davlat boshqaruvi:</strong> Vazirlar va devonxona xodimlari soliq, savdo, qurilish hamda qonunlar bilan bog‘liq ishlarni shu yerda hal qilgan.</li>
+              <li><strong>Diplomatik qabullar:</strong> Chet el elchilari tantanali kutib olinib, tinchlik va savdo bitimlari tuzilgan.</li>
+              <li><strong>Ilm-fan va san’at homiyligi:</strong> Saroy qoshida kutubxona, xattotlik ustaxonalari va olimlar majlislari faoliyat yuritgan.</li>
+              <li><strong>Davlat qudrati ramzi:</strong> Baland peshtoqlar, moviy gumbazlar va nafis bezaklar mamlakatning boyligi hamda barqarorligini ko‘rsatgan.</li>
+            </ul>
+            <div class="fact-callout"><strong>Asosiy davr:</strong> Ushbu 3D muzey <strong>Temuriylar davri (XIV–XV asrlar)</strong> me’morchiligi asosida qurilgan bo‘lib, davr uslubi yaxlit saqlangan.</div>
+          `
+        },
+        {
+          id: 'life',
+          title: 'Saroyda hayot qanday kechgan?',
+          html: `
+            <h3>Hukmdorlar saroyida hayot qanday kechgan?</h3>
+            <p>Saroydagi kundalik hayot qat’iy tartib va an’analar asosida olib borilgan. Ertalabdan davlat xizmatchilari ishga kirishgan, tush paytida qabullar va kengashlar o‘tkazilgan.</p>
+            <ul>
+              <li><strong>Tonggi tartib:</strong> Soqchilar darvozalarni ochgan, xizmatchilar hovli va zallarni tozalagan, suv sepib salqinlik yaratgan.</li>
+              <li><strong>Kunduzgi majlislar:</strong> Hukmdor vazirlar bilan mamlakat yangiliklarini tinglagan, ariza va shikoyatlarni ko‘rib chiqqan.</li>
+              <li><strong>Ilm va suhbatlar:</strong> Olimlar, tarixchilar va shoirlar ishtirokida ilmiy bahslar va she’rxonlik kechalari tashkil etilgan.</li>
+              <li><strong>Kechki dam:</strong> Shom tushgach, qandil va chiroqlar yoqilib, saroy ichi iliq oltin nurga to‘lgan.</li>
+            </ul>
+          `
+        },
+        {
+          id: 'throne_hall',
+          title: 'Taxt zalining vazifasi',
+          html: `
+            <h3>Taxt zalining vazifasi</h3>
+            <p>Taxt zali saroyning eng muhtasham va baland gumbazli xonasi bo‘lib, davlatdagi eng muhim marosimlar aynan shu yerda bo‘lib o‘tgan.</p>
+            <p>Hukmdorning taxti odatda baland supa ustiga, zalning to‘riga qo‘yilgan. Orqa devor eng nafis koshin, oltin naqshlar va hikmatli bitiklar bilan bezatilgan.</p>
+            <div class="fact-callout"><strong>Ko‘ktosh an’anasi:</strong> Samarqanddagi <strong>Ko‘ksaroy</strong> (1370-yilda Amir Temur qurdirgan) taxt zalida 1868-yilgacha mashhur moviy tosh — <strong>Ko‘ktosh</strong> turgan.</div>
+          `
+        },
+        {
+          id: 'guests',
+          title: 'Mehmonlarni kutib olish',
+          html: `
+            <h3>Saroyda mehmonlarni kutib olish</h3>
+            <p>Sharq xalqlarida mehmondo‘stlik eng oliy qadriyat sanalgan. Saroyga kelgan elchilar, savdogarlar va olimlar maxsus <strong>mehmon kutish xonasi</strong>da hurmat bilan qarshi olingan.</p>
+            <ul>
+              <li>Elchilarni darvozadan saroy vakillari kuzatib kirgan.</li>
+              <li>Dasturxonga shirinliklar, mevalar, non va xushbo‘y choy tortilgan.</li>
+              <li>Sovg‘a almashish marosimi do‘stlik va ehtirom belgisi bo‘lgan.</li>
+            </ul>
+            <div class="fact-callout"><strong>Tarixiy guvohlik:</strong> Ispan elchisi Ruy Gonsales de Klavixo 1404-yil 29-avgustda Shahrisabzdagi Oqsaroyni ko‘rib, uning ulug‘vorligi va rang-barang koshinlaridan nihoyatda hayratlanganini yozgan.</div>
+          `
+        },
+        {
+          id: 'servants',
+          title: 'Saroy xizmatchilari vazifalari',
+          html: `
+            <h3>Saroy xizmatchilarining vazifalari</h3>
+            <p>Katta saroyning uzluksiz ishlashi ko‘plab fidoyi xizmatchilar mehnatiga tayangan:</p>
+            <ul>
+              <li><strong>Yasovul va soqchilar:</strong> Darvoza va hovli xavfsizligini ta’minlagan.</li>
+              <li><strong>Devonxona kotiblari:</strong> Farmonlar, xatlar va davlat hisob-kitoblarini yuritgan.</li>
+              <li><strong>Dasturxonchi va oshpazlar:</strong> Mehmonlar hamda saroy ahli uchun taom tayyorlagan.</li>
+              <li><strong>Bog‘bonlar va mirishkorlar:</strong> Daraxtlar, gulzorlar va suv ariqlarini parvarish qilgan.</li>
+              <li><strong>Chiroqchi va farroshlar:</strong> Zallarni ozoda saqlab, kechki payt qandillarni yoqqan.</li>
+            </ul>
+          `
+        },
+        {
+          id: 'arch',
+          title: 'Me’morchilik va bezaklar',
+          html: `
+            <h3>Saroy me’morchiligi va bezaklari</h3>
+            <p>Temuriylar davri me’morchiligi mutanosiblik, rang uyg‘unligi va muhandislik mahorati bilan ajralib turadi:</p>
+            <ul>
+              <li><strong>Peshtoq:</strong> Ulkan va baland ravoqli kirish darvozasi.</li>
+              <li><strong>Gumbaz:</strong> Ichki zalga kenglik, salobat va yaxshi akustika beruvchi moviy qubba.</li>
+              <li><strong>Girih va islimiy:</strong> Geometriya (yulduz va ko‘pburchaklar) hamda o‘simliksimon (barg, gul) naqsh turlari.</li>
+              <li><strong>Kufiy va suls yozuvlari:</strong> Devorlarga hikmatli so‘zlar va axloqiy o‘gitlar yozilgan.</li>
+              <li><strong>Koshin va sirlangan g‘isht:</strong> Feruza, lojuvard, oq va oltin ranglar quyoshda yorqin jilolangan.</li>
+            </ul>
+          `
+        },
+        {
+          id: 'famous',
+          title: 'O‘zbekistonning mashhur saroylari',
+          html: `
+            <h3>O‘zbekiston tarixidagi mashhur saroylar</h3>
+            <ul>
+              <li><strong>Oqsaroy (Shahrisabz, 1380–1404):</strong> Amir Temur onasi Takinaxotun xotirasiga bag‘ishlab qurdirgan. Dastlab taxminan 73 metr balandlikda bo‘lgan; tom tepasidagi hovuzdan suv sharshara bo‘lib tushgan.</li>
+              <li><strong>Ko‘ksaroy (Samarqand, 1370):</strong> "Moviy saroy" ma’nosini beruvchi to‘rt qavatli bosh saroy. Unda mashhur Ko‘ktosh taxt toshi saqlangan.</li>
+              <li><strong>Buxoro arki (mil. avv. I asr — XX asr):</strong> Balandligi 20 metrcha keladigan tepalikda joylashgan, maydoni 4 gektarlik qadimiy qal’a-saroy. Somoniylar davrida (IX–X asrlar) mustahkamlangan.</li>
+              <li><strong>Toshhovli (Xiva, 1830–1838):</strong> Xiva xoni Olloqulixon qurdirgan, 111 xonadan iborat saroy majmuasi. U Arz hovli, Ishrat hovli va Haram qismlariga bo‘lingan.</li>
+            </ul>
+          `
+        }
+      ];
+
+      // ============================================================
+      // 2. UI HELPERS
+      // ============================================================
+      const loadingScreen = document.getElementById('loading-screen');
+      const loaderFill = document.getElementById('loader-bar-fill');
+      const loaderStatus = document.getElementById('loader-status');
+      const toastEl = document.getElementById('toast');
+      const tooltipEl = document.getElementById('hover-tooltip');
+      const infoCard = document.getElementById('info-card');
+      const sidePanel = document.getElementById('side-panel');
+      const panelBody = document.getElementById('panel-body');
+      const tourDotsEl = document.getElementById('tour-dots');
+      const tourLabelEl = document.getElementById('tour-label');
+      const historyModal = document.getElementById('history-modal');
+      const modalNav = document.getElementById('modal-nav');
+      const modalArticle = document.getElementById('modal-article');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2500);
+      }
+
+      function openHistoryModal(topicId = 'role') {
+        historyModal.classList.add('open');
+        renderHistoryTopic(topicId);
+      }
+
+      function renderHistoryTopic(topicId) {
+        modalNav.innerHTML = '';
+        HISTORY_TOPICS.forEach((t) => {
+          const b = document.createElement('button');
+          b.className = 'topic-btn' + (t.id === topicId ? ' active' : '');
+          b.textContent = t.title;
+          b.addEventListener('click', () => renderHistoryTopic(t.id));
+          modalNav.appendChild(b);
+        });
+        const active = HISTORY_TOPICS.find((t) => t.id === topicId) || HISTORY_TOPICS[0];
+        modalArticle.innerHTML = active.html;
+      }
+
+      document.getElementById('btn-history').addEventListener('click', () => openHistoryModal('role'));
+      document.getElementById('fallback-open-history').addEventListener('click', () => openHistoryModal('role'));
+      document.getElementById('modal-close').addEventListener('click', () => historyModal.classList.remove('open'));
+      historyModal.addEventListener('click', (e) => {
+        if (e.target === historyModal) historyModal.classList.remove('open');
+      });
+
+      document.getElementById('info-card-close').addEventListener('click', () => {
+        infoCard.classList.remove('visible');
+      });
+
+      document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+        sidePanel.classList.toggle('collapsed');
+      });
+
+      function showInfoCard(kicker, title, text, meta) {
+        document.getElementById('info-card-kicker').textContent = kicker;
+        document.getElementById('info-card-title').textContent = title;
+        document.getElementById('info-card-text').textContent = text;
+        document.getElementById('info-card-meta').textContent = meta;
+        infoCard.classList.add('visible');
+      }
+
+      // Check Three.js availability
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        loadingScreen.classList.add('hidden');
+        document.getElementById('fallback-view').style.display = 'flex';
+        return;
+      }
+
+      // ============================================================
+      // 3. PROCEDURAL TIMURID TEXTURES (NO EXTERNAL FILES NEEDED!)
+      // ============================================================
+      function makeTileTexture(primary, secondary, accent, bg, repeatX = 4, repeatY = 2) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Subtle brick grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < 256; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+          const off = (y / 32) % 2 === 0 ? 0 : 32;
+          for (let x = off; x < 256; x += 64) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
+          }
+        }
+
+        // Girih 8-pointed stars
+        const drawStar = (cx, cy, rOuter, rInner, color) => {
+          ctx.beginPath();
+          for (let i = 0; i < 16; i++) {
+            const ang = (Math.PI / 8) * i;
+            const r = i % 2 === 0 ? rOuter : rInner;
+            const x = cx + Math.cos(ang) * r;
+            const y = cy + Math.sin(ang) * r;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        };
+
+        [[64,64],[192,64],[64,192],[192,192],[128,128]].forEach(([x, y]) => {
+          drawStar(x, y, 42, 22, primary);
+          drawStar(x, y, 28, 13, secondary);
+          drawStar(x, y, 12, 6, accent);
+        });
+
+        // Interlacing gold lines
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(4, 4, 248, 248);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        return tex;
+      }
+
+      function makeWallBrickTexture(repeatX = 6, repeatY = 2) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d9c39b';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Warm bricks
+        for (let y = 0; y < 256; y += 16) {
+          const offset = (y / 16) % 2 === 0 ? 0 : 18;
+          for (let x = -18; x < 274; x += 36) {
+            const shade = ((x * 7 + y * 13) % 18) - 9;
+            ctx.fillStyle = `rgb(${214 + shade}, ${188 + shade}, ${144 + shade})`;
+            ctx.fillRect(x + offset + 1, y + 1, 34, 14);
+          }
+        }
+
+        // Turquoise Timurid diamond band
+        ctx.fillStyle = '#12325e';
+        ctx.fillRect(0, 108, 256, 36);
+        ctx.fillStyle = '#1ea4ab';
+        for (let x = 16; x < 256; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 112); ctx.lineTo(x + 12, 126); ctx.lineTo(x, 140); ctx.lineTo(x - 12, 126);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(0, 105, 256, 4);
+        ctx.fillRect(0, 143, 256, 4);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        return tex;
+      }
+
+      function makeCarpetTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6d1620';
+        ctx.fillRect(0, 0, 256, 512);
+
+        // Outer borders
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 12; ctx.strokeRect(10, 10, 236, 492);
+        ctx.strokeStyle = '#0e284f'; ctx.lineWidth = 18; ctx.strokeRect(28, 28, 200, 456);
+        ctx.strokeStyle = '#f3d67c'; ctx.lineWidth = 4; ctx.strokeRect(44, 44, 168, 424);
+
+        // Central medallions
+        const drawMedallion = (cy, r) => {
+          ctx.save(); ctx.translate(128, cy);
+          ctx.fillStyle = '#0e284f';
+          ctx.beginPath();
+          ctx.moveTo(0, -r); ctx.lineTo(r * 0.72, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.72, 0);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.stroke();
+          ctx.fillStyle = '#1d9ba1';
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.55); ctx.lineTo(r * 0.38, 0); ctx.lineTo(0, r * 0.55); ctx.lineTo(-r * 0.38, 0);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#f3d67c';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        };
+        drawMedallion(130, 58);
+        drawMedallion(256, 76);
+        drawMedallion(382, 58);
+
+        // Corner motifs
+        ctx.fillStyle = '#d4af37';
+        [[56,56],[200,56],[56,456],[200,456]].forEach(([x, y]) => {
+          ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+        });
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4e2e18';
+        ctx.fillRect(0, 0, 128, 256);
+        for (let i = 0; i < 60; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(30,14,6,0.28)' : 'rgba(130,82,42,0.22)';
+          ctx.lineWidth = 2;
+          const x = Math.random() * 128;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 8, 85, x - 8, 170, x, 256); ctx.stroke();
+        }
+        // Carved panels
+        ctx.strokeStyle = '#c89e33'; ctx.lineWidth = 3;
+        ctx.strokeRect(12, 16, 104, 96);
+        ctx.strokeRect(12, 132, 104, 108);
+        ctx.strokeRect(24, 28, 80, 72);
+        ctx.strokeRect(24, 144, 80, 84);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeMarbleFloorTexture(repeatX = 10, repeatY = 10) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e7dbc3';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 64) {
+          for (let x = 0; x < 256; x += 64) {
+            ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? '#eadfc9' : '#dfd0b2';
+            ctx.fillRect(x, y, 64, 64);
+            ctx.strokeStyle = 'rgba(120,96,65,0.26)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, 64, 64);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        return tex;
+      }
+
+      function makeDomeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, '#2ec4ca');
+        g.addColorStop(0.5, '#148394');
+        g.addColorStop(1, '#0d4c73');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = 'rgba(243,214,124,0.35)';
+        ctx.lineWidth = 2;
+        for (let x = 0; x < 256; x += 16) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke();
+        }
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(0, 108, 256, 6);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1);
+        return tex;
+      }
+
+      loaderFill.style.width = '45%';
+      loaderStatus.textContent = 'Saroy me’morchiligi va koshinlar yaratilmoqda…';
+
+      // ============================================================
+      // 4. SCENE, CAMERA, RENDERER, CONTROLS
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x9bc4e8);
+      scene.fog = new THREE.FogExp2(0xcde0f0, 0.0046);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 320);
+      camera.position.set(0, 32, 82);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 4;
+      controls.maxDistance = 125;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+      controls.target.set(0, 8, -2);
+      controls.update();
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xfef7e6, 0x7b6347, 0.78);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff1cf, 1.35);
+      sunLight.position.set(42, 68, 48);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 180;
+      sunLight.shadow.camera.left = -58;
+      sunLight.shadow.camera.right = 58;
+      sunLight.shadow.camera.top = 58;
+      sunLight.shadow.camera.bottom = -58;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0x7fb4e8, 0.42);
+      fillLight.position.set(-40, 28, -40);
+      scene.add(fillLight);
+
+      // Shared Materials
+      const matTileBlue = new THREE.MeshStandardMaterial({ map: makeTileTexture('#1b8ea0', '#0e2d5c', '#e0bd4c', '#0b2042', 3, 2), roughness: 0.35, metalness: 0.15 });
+      const matTilePanel = new THREE.MeshStandardMaterial({ map: makeTileTexture('#1ea4ab', '#0f3063', '#f2cf69', '#091b38', 2, 2), roughness: 0.28, metalness: 0.22 });
+      const matBrick = new THREE.MeshStandardMaterial({ map: makeWallBrickTexture(6, 2), roughness: 0.78 });
+      const matBrickLight = new THREE.MeshStandardMaterial({ color: 0xe2cfa9, roughness: 0.72 });
+      const matGold = new THREE.MeshStandardMaterial({ color: 0xd9b33e, roughness: 0.25, metalness: 0.85 });
+      const matBronze = new THREE.MeshStandardMaterial({ color: 0x8e692c, roughness: 0.38, metalness: 0.75 });
+      const matWood = new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.6 });
+      const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x3b2110, roughness: 0.65 });
+      const matMarble = new THREE.MeshStandardMaterial({ map: makeMarbleFloorTexture(10, 10), roughness: 0.45 });
+      const matMarbleWhite = new THREE.MeshStandardMaterial({ color: 0xf0e8d7, roughness: 0.35 });
+      const matKoktosh = new THREE.MeshStandardMaterial({ color: 0x3d6678, roughness: 0.3, metalness: 0.18 });
+      const matVelvet = new THREE.MeshStandardMaterial({ color: 0x7a1724, roughness: 0.82 });
+      const matVelvetBlue = new THREE.MeshStandardMaterial({ color: 0x153b6e, roughness: 0.8 });
+      const matCarpet = new THREE.MeshStandardMaterial({ map: makeCarpetTexture(), roughness: 0.9 });
+      const matDome = new THREE.MeshStandardMaterial({ map: makeDomeTexture(), roughness: 0.28, metalness: 0.28 });
+      const matTurquoise = new THREE.MeshStandardMaterial({ color: 0x1c9aa0, roughness: 0.32, metalness: 0.2 });
+      const matWater = new THREE.MeshStandardMaterial({ color: 0x26b2c2, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.86 });
+      const matCeramic = new THREE.MeshStandardMaterial({ color: 0xdcebf2, roughness: 0.25, metalness: 0.1 });
+      const matCeramicBlue = new THREE.MeshStandardMaterial({ color: 0x1e5c9e, roughness: 0.26, metalness: 0.12 });
+      const matLanternGlow = new THREE.MeshBasicMaterial({ color: 0xffd578 });
+
+      // Clickable Registry
+      const clickableGroups = [];
+      function registerInteractive(obj, infoId) {
+        obj.traverse((child) => {
+          if (child.isMesh) {
+            child.userData.infoId = infoId;
+          }
+        });
+        clickableGroups.push(obj);
+      }
+
+      // Dynamic Animation Collections
+      const gatePivots = { left: null, right: null };
+      const interiorDoorPivots = [];
+      const flickeringLights = [];
+      const flickeringMeshes = [];
+      const servants = [];
+      const councilMembers = [];
+      const fountainDrops = [];
+      let fountainRipple = null;
+      let isGateOpen = false;
+      let areDoorsOpen = false;
+      let autoOrbit = false;
+      let isSunsetMode = false;
+
+      // Helper box builder
+      function addBox(parent, w, h, d, x, y, z, mat, cast = true, recv = true) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = recv;
+        parent.add(m);
+        return m;
+      }
+
+      // ============================================================
+      // 5. BUILD PALACE WORLD
+      // ============================================================
+      // Ground / Desert-Garden Surround
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), new THREE.MeshStandardMaterial({ color: 0xbfae87, roughness: 0.96 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.1;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Palace Courtyard Marble Floor
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(74, 0.35, 66), matMarble);
+      floor.position.set(0, 0, -2);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Approach Avenue
+      const avenue = addBox(scene, 14, 0.28, 34, 0, -0.02, 47, matMarbleWhite, false, true);
+      addBox(scene, 1.4, 0.32, 34, -7.2, 0.02, 47, matTurquoise, false, true);
+      addBox(scene, 1.4, 0.32, 34, 7.2, 0.02, 47, matTurquoise, false, true);
+
+      // Decorative Walkways inside Courtyard
+      addBox(scene, 7.5, 0.22, 30, 0, 0.14, 14, matMarbleWhite, false, true);
+      addBox(scene, 36, 0.22, 6, 0, 0.14, 7, matMarbleWhite, false, true);
+      addBox(scene, 0.6, 0.24, 30, -3.8, 0.15, 14, matTurquoise, false, true);
+      addBox(scene, 0.6, 0.24, 30, 3.8, 0.15, 14, matTurquoise, false, true);
+
+      // ------------------------------------------------------------
+      // OUTER WALLS & CORNER MINARETS (Guldasta)
+      // ------------------------------------------------------------
+      const wallGroup = new THREE.Group();
+      scene.add(wallGroup);
+
+      // South wall flanking the main Peshtoq gate
+      addBox(wallGroup, 27, 11.5, 2.6, -22.5, 5.75, 30, matBrick);
+      addBox(wallGroup, 27, 11.5, 2.6, 22.5, 5.75, 30, matBrick);
+      // Battlements (kungura)
+      for (let x = -34; x <= 34; x += 4) {
+        if (Math.abs(x) < 10) continue;
+        addBox(wallGroup, 1.8, 1.5, 2.8, x, 12.2, 30, matBrickLight);
+      }
+
+      // East & West Outer Walls
+      addBox(wallGroup, 2.4, 11.5, 62, -36, 5.75, -1, matBrick);
+      addBox(wallGroup, 2.4, 11.5, 62, 36, 5.75, -1, matBrick);
+      // North Wall (behind Throne Hall, with openings to garden views)
+      addBox(wallGroup, 22, 11.5, 2.4, -25, 5.75, -31, matBrick);
+      addBox(wallGroup, 22, 11.5, 2.4, 25, 5.75, -31, matBrick);
+
+      // 4 Corner Minarets (Guldasta)
+      const minaretPositions = [[-36, 30], [36, 30], [-36, -31], [36, -31]];
+      minaretPositions.forEach(([mx, mz]) => {
+        const g = new THREE.Group();
+        g.position.set(mx, 0, mz);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 18.5, 16), matBrick);
+        shaft.position.y = 9.25; shaft.castShadow = true; shaft.receiveShadow = true;
+        g.add(shaft);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 2.4, 16), matTilePanel);
+        band.position.y = 14.2; g.add(band);
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.25, 1.8, 16), matTurquoise);
+        crown.position.y = 18.6; g.add(crown);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), matDome);
+        cap.position.y = 19.3; g.add(cap);
+        const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 2.2, 8), matGold);
+        finial.position.y = 22.1; g.add(finial);
+        scene.add(g);
+      });
+
+      // ------------------------------------------------------------
+      // GRAND ENTRANCE PESHTOQ & ANIMATED MAIN GATE
+      // ------------------------------------------------------------
+      const peshtoq = new THREE.Group();
+      peshtoq.position.set(0, 0, 30);
+      scene.add(peshtoq);
+
+      // Left & Right Pylons
+      addBox(peshtoq, 5.2, 21.5, 5.2, -7.8, 10.75, 0, matTileBlue);
+      addBox(peshtoq, 5.2, 21.5, 5.2, 7.8, 10.75, 0, matTileBlue);
+      // Top Arch Bridge
+      addBox(peshtoq, 20.8, 8.2, 4.8, 0, 17.6, 0, matTilePanel);
+      // Gold Frame Molding
+      addBox(peshtoq, 21.4, 0.8, 5.3, 0, 21.7, 0, matGold);
+      addBox(peshtoq, 0.7, 21.5, 5.4, -10.4, 10.75, 0, matGold);
+      addBox(peshtoq, 0.7, 21.5, 5.4, 10.4, 10.75, 0, matGold);
+
+      // Three-ring Timurid emblem motif above arch
+      const emblem = new THREE.Group();
+      emblem.position.set(0, 18.2, 2.6);
+      [[-0.95, 0.65], [0.95, 0.65], [0, -0.75]].forEach(([ex, ey]) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.14, 10, 24), matGold);
+        ring.position.set(ex, ey, 0);
+        emblem.add(ring);
+      });
+      peshtoq.add(emblem);
+
+      // Flanking Small Portal Minarets
+      [-10.4, 10.4].forEach((tx) => {
+        const pTower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 25, 16), matTileBlue);
+        pTower.position.set(tx, 12.5, 1.5); pTower.castShadow = true; peshtoq.add(pTower);
+        const pCap = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), matGold);
+        pCap.position.set(tx, 25, 1.5); peshtoq.add(pCap);
+      });
+
+      // Decorative Wall Pattern Group (Naqsh) clickable on peshtoq wing
+      const naqshPanel = new THREE.Group();
+      naqshPanel.position.set(14, 6, 31.4);
+      addBox(naqshPanel, 8.5, 7.2, 0.4, 0, 0, 0, matTilePanel);
+      addBox(naqshPanel, 9.0, 0.4, 0.5, 0, 3.6, 0, matGold);
+      addBox(naqshPanel, 9.0, 0.4, 0.5, 0, -3.6, 0, matGold);
+      scene.add(naqshPanel);
+      registerInteractive(naqshPanel, 'naqsh');
+      registerInteractive(peshtoq, 'naqsh');
+
+      // Animated Double Wooden Gate Doors
+      const gateGroup = new THREE.Group();
+      gateGroup.position.set(0, 0, 30);
+      scene.add(gateGroup);
+
+      const leftPivot = new THREE.Group();
+      leftPivot.position.set(-5.0, 0, 0.2);
+      const leftDoor = addBox(leftPivot, 4.95, 11.8, 0.55, 2.47, 5.9, 0, matWood);
+      addBox(leftPivot, 0.3, 11.6, 0.65, 4.8, 5.8, 0, matGold);
+      const leftRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), matGold);
+      leftRing.position.set(4.1, 4.2, 0.35); leftPivot.add(leftRing);
+      gateGroup.add(leftPivot);
+
+      const rightPivot = new THREE.Group();
+      rightPivot.position.set(5.0, 0, 0.2);
+      const rightDoor = addBox(rightPivot, 4.95, 11.8, 0.55, -2.47, 5.9, 0, matWood);
+      addBox(rightPivot, 0.3, 11.6, 0.65, -4.8, 5.8, 0, matGold);
+      const rightRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), matGold);
+      rightRing.position.set(-4.1, 4.2, 0.35); rightPivot.add(rightRing);
+      gateGroup.add(rightPivot);
+
+      gatePivots.left = leftPivot;
+      gatePivots.right = rightPivot;
+      registerInteractive(gateGroup, 'darvoza');
+
+      // ------------------------------------------------------------
+      // GRAND COURTYARD FOUNTAIN (FAVVORA)
+      // ------------------------------------------------------------
+      const fountain = new THREE.Group();
+      fountain.position.set(0, 0.15, 7);
+      scene.add(fountain);
+
+      // Outer Octagonal Basin
+      const basinWall = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.2, 1.1, 8), matMarbleWhite);
+      basinWall.position.y = 0.55; basinWall.castShadow = true; basinWall.receiveShadow = true;
+      fountain.add(basinWall);
+
+      const basinTrim = new THREE.Mesh(new THREE.CylinderGeometry(5.95, 5.95, 0.22, 8), matTurquoise);
+      basinTrim.position.y = 1.12; fountain.add(basinTrim);
+
+      const waterDisc = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.2, 8), matWater);
+      waterDisc.position.y = 0.92; fountain.add(waterDisc);
+
+      // Central Tiered Spire
+      const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 1.3, 12), matMarbleWhite);
+      tier1.position.y = 1.4; fountain.add(tier1);
+      const bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 1.2, 0.5, 12), matTurquoise);
+      bowl1.position.y = 2.1; fountain.add(bowl1);
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.8, 1.8, 10), matGold);
+      spire.position.y = 3.1; fountain.add(spire);
+
+      // Expanding ripple ring
+      fountainRipple = new THREE.Mesh(
+        new THREE.RingGeometry(0.9, 1.25, 24),
+        new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      fountainRipple.rotation.x = -Math.PI / 2;
+      fountainRipple.position.y = 1.05;
+      fountain.add(fountainRipple);
+
+      // Parabolic animated water droplets
+      const dropGeo = new THREE.SphereGeometry(0.11, 6, 6);
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.9 });
+      for (let i = 0; i < 36; i++) {
+        const d = new THREE.Mesh(dropGeo, dropMat);
+        const angle = (i / 36) * Math.PI * 2;
+        fountain.add(d);
+        fountainDrops.push({
+          mesh: d,
+          angle: angle,
+          phase: Math.random(),
+          speed: 0.55 + Math.random() * 0.25,
+          radius: 2.2 + Math.random() * 1.6,
+          height: 1.8 + Math.random() * 0.8
+        });
+      }
+      registerInteractive(fountain, 'favvora');
+
+      // ------------------------------------------------------------
+      // THRONE HALL (NORTH — KO‘KSAROY STYLE WITH TURQUOISE DOME)
+      // ------------------------------------------------------------
+      const throneHall = new THREE.Group();
+      scene.add(throneHall);
+
+      // Raised marble platform
+      addBox(throneHall, 30, 0.9, 24, 0, 0.45, -19, matMarbleWhite, true, true);
+      // Steps up from courtyard
+      addBox(throneHall, 11, 0.45, 2.2, 0, 0.22, -6.5, matMarbleWhite);
+
+      // Walls (open front arch so camera can glide straight inside)
+      addBox(throneHall, 2.2, 13, 24, -14, 7.2, -19, matBrick);
+      addBox(throneHall, 2.2, 13, 24, 14, 7.2, -19, matBrick);
+      addBox(throneHall, 30, 13, 2.2, 0, 7.2, -30, matBrick);
+      // Front portal piers
+      addBox(throneHall, 8.2, 15.5, 2.4, -10.5, 8.4, -7.8, matTileBlue);
+      addBox(throneHall, 8.2, 15.5, 2.4, 10.5, 8.4, -7.8, matTileBlue);
+      addBox(throneHall, 14, 4.2, 2.4, 0, 14.0, -7.8, matTilePanel);
+      addBox(throneHall, 29.8, 1.0, 24.4, 0, 13.8, -19, matBrickLight);
+
+      // Iconic Ribbed Timurid Turquoise Dome (Gumbaz)
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 8.2, 4.2, 24), matTileBlue);
+      drum.position.set(0, 16.0, -19); drum.castShadow = true; throneHall.add(drum);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(8.4, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), matDome);
+      dome.scale.set(1, 1.12, 1);
+      dome.position.set(0, 18.0, -19); dome.castShadow = true; throneHall.add(dome);
+      const domeFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 3.8, 10), matGold);
+      domeFinial.position.set(0, 28.8, -19); throneHall.add(domeFinial);
+      const domeOrb = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 10), matGold);
+      domeOrb.position.set(0, 28.1, -19); throneHall.add(domeOrb);
+
+      // 1. Taxt ortidagi bezakli devor (Throne Backdrop)
+      const throneWall = new THREE.Group();
+      throneWall.position.set(0, 0.9, -28.4);
+      addBox(throneWall, 12, 10.5, 0.65, 0, 5.25, 0, matTilePanel);
+      addBox(throneWall, 12.8, 0.55, 0.8, 0, 10.5, 0.1, matGold);
+      addBox(throneWall, 0.55, 10.8, 0.8, -6.1, 5.25, 0.1, matGold);
+      addBox(throneWall, 0.55, 10.8, 0.8, 6.1, 5.25, 0.1, matGold);
+      // Inner golden mihrab arch
+      const archRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.25, 10, 28, Math.PI), matGold);
+      archRing.position.set(0, 6.2, 0.42); throneWall.add(archRing);
+      scene.add(throneWall);
+      registerInteractive(throneWall, 'taxt_devor');
+
+      // 2. Hukmdorning katta taxti (Grand Throne)
+      const throne = new THREE.Group();
+      throne.position.set(0, 0.9, -23.6);
+      // Stepped dais (Ko'ktosh inspired!)
+      addBox(throne, 8.2, 0.65, 5.6, 0, 0.32, 0, matMarbleWhite);
+      addBox(throne, 6.2, 0.72, 4.2, 0, 0.98, -0.2, matKoktosh);
+      // Gold trim around dais
+      addBox(throne, 6.4, 0.14, 4.4, 0, 1.35, -0.2, matGold);
+      // Throne chair base & crimson velvet seat
+      addBox(throne, 2.8, 0.9, 2.2, 0, 1.8, -0.4, matGold);
+      addBox(throne, 2.3, 0.3, 1.85, 0, 2.35, -0.35, matVelvet);
+      // Tall carved backrest
+      addBox(throne, 2.8, 3.6, 0.45, 0, 3.9, -1.35, matGold);
+      addBox(throne, 2.2, 2.9, 0.2, 0, 3.9, -1.08, matVelvet);
+      // Armrests & canopy posts
+      addBox(throne, 0.36, 1.0, 1.9, -1.25, 2.65, -0.35, matGold);
+      addBox(throne, 0.36, 1.0, 1.9, 1.25, 2.65, -0.35, matGold);
+      [-1.35, 1.35].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 4.2, 10), matGold);
+        post.position.set(px, 3.4, 0.65); throne.add(post);
+      });
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.35, 4), matGold);
+      canopy.rotation.y = Math.PI / 4;
+      canopy.position.set(0, 6.1, -0.3);
+      throne.add(canopy);
+      // Velvet Cushion
+      addBox(throne, 1.1, 0.28, 0.8, 0, 2.65, -0.75, matVelvetBlue);
+      scene.add(throne);
+      registerInteractive(throne, 'taxt');
+
+      // 3. Royal Carpet in Throne Hall
+      const throneCarpet = new THREE.Group();
+      const tCarp = addBox(throneCarpet, 6.8, 0.08, 15.5, 0, 0.94, -14.2, matCarpet, false, true);
+      scene.add(throneCarpet);
+      registerInteractive(throneCarpet, 'gilam');
+
+      // 4. Grand Hanging Chandelier (Qandil) + Sconces
+      function createChandelier(x, y, z) {
+        const ch = new THREE.Group();
+        ch.position.set(x, y, z);
+        const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.2, 8), matBronze);
+        chain.position.y = 2.6; ch.add(chain);
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.14, 8, 24), matGold);
+        ring1.rotation.x = Math.PI / 2; ch.add(ring1);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.1, 8, 18), matGold);
+        ring2.rotation.x = Math.PI / 2; ring2.position.y = 1.1; ch.add(ring2);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), matLanternGlow.clone());
+          bulb.position.set(Math.cos(a) * 2.2, 0.28, Math.sin(a) * 2.2);
+          ch.add(bulb);
+          flickeringMeshes.push(bulb);
+        }
+        const pl = new THREE.PointLight(0xffcb6b, 1.1, 24, 1.6);
+        pl.position.set(0, -0.3, 0);
+        ch.add(pl);
+        flickeringLights.push({ light: pl, base: 1.1, phase: Math.random() * 6 });
+        scene.add(ch);
+        registerInteractive(ch, 'qandil');
+        return ch;
+      }
+      createChandelier(0, 8.6, -16.5);
+      createChandelier(-25, 7.6, -2);
+      createChandelier(25, 7.6, -2);
+
+      // 5. Bookshelves (Kitob javonlari) in Throne Hall
+      function createBookshelf(x, y, z, rotY = 0) {
+        const bs = new THREE.Group();
+        bs.position.set(x, y, z);
+        bs.rotation.y = rotY;
+        addBox(bs, 3.8, 5.2, 1.1, 0, 2.6, 0, matWoodDark);
+        const bookColors = [0x8c2121, 0x1a4d7c, 0x266642, 0xb88f28, 0x5c2f6e];
+        for (let row = 0; row < 4; row++) {
+          const ry = 0.8 + row * 1.15;
+          addBox(bs, 3.4, 0.14, 0.95, 0, ry, 0.08, matGold);
+          for (let b = 0; b < 8; b++) {
+            const bm = new THREE.MeshStandardMaterial({ color: bookColors[(b + row) % bookColors.length], roughness: 0.7 });
+            addBox(bs, 0.28, 0.78 + (b % 2) * 0.12, 0.65, -1.35 + b * 0.38, ry + 0.45, 0.12, bm);
+          }
+        }
+        scene.add(bs);
+        registerInteractive(bs, 'kitob_javoni');
+      }
+      createBookshelf(-11.8, 0.9, -23.2, Math.PI / 2);
+      createBookshelf(29.8, 0.2, -11.5, -Math.PI / 2);
+
+      // 6. Historical Vessels (Tarixiy idishlar)
+      function createVase(x, y, z, scale = 1, blue = true) {
+        const vg = new THREE.Group();
+        vg.position.set(x, y, z);
+        vg.scale.setScalar(scale);
+        addBox(vg, 1.1, 0.9, 1.1, 0, 0.45, 0, matMarbleWhite);
+        const pts = [
+          new THREE.Vector2(0.0, 0),
+          new THREE.Vector2(0.32, 0.02),
+          new THREE.Vector2(0.55, 0.55),
+          new THREE.Vector2(0.42, 1.05),
+          new THREE.Vector2(0.22, 1.35),
+          new THREE.Vector2(0.30, 1.55)
+        ];
+        const vase = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), blue ? matCeramicBlue : matCeramic);
+        vase.position.y = 0.9; vase.castShadow = true; vg.add(vase);
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.04, 8, 16), matGold);
+        trim.rotation.x = Math.PI / 2; trim.position.y = 1.65; vg.add(trim);
+        scene.add(vg);
+        registerInteractive(vg, 'idish');
+      }
+      createVase(-9.2, 0.9, -18.5, 1.15, true);
+      createVase(9.2, 0.9, -18.5, 1.15, false);
+      createVase(11.6, 0.9, -22.5, 1.0, true);
+      createVase(29.2, 0.2, 6.2, 1.0, true);
+
+      // 7. Decorated Chests (Bezakli sandiqlar)
+      function createChest(x, y, z, rotY = 0) {
+        const ch = new THREE.Group();
+        ch.position.set(x, y, z);
+        ch.rotation.y = rotY;
+        addBox(ch, 2.8, 1.35, 1.5, 0, 0.68, 0, matWood);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.8, 12, 1, false, 0, Math.PI), matWoodDark);
+        lid.rotation.z = Math.PI / 2; lid.position.y = 1.35; ch.add(lid);
+        [-0.95, 0, 0.95].forEach((sx) => addBox(ch, 0.16, 1.4, 1.56, sx, 0.68, 0, matGold));
+        addBox(ch, 0.38, 0.42, 0.14, 0, 1.05, 0.78, matGold);
+        scene.add(ch);
+        registerInteractive(ch, 'sandiq');
+      }
+      createChest(10.5, 0.9, -14.2, -Math.PI / 2);
+      createChest(29.4, 0.2, -7.2, -Math.PI / 2);
+
+      // ------------------------------------------------------------
+      // WEST WING: COUNCIL HALL (MAJLIS ZALI / DEVONXONA)
+      // ------------------------------------------------------------
+      const councilHall = new THREE.Group();
+      scene.add(councilHall);
+      addBox(councilHall, 18, 0.4, 28, -25.5, 0.2, -2, matMarbleWhite, false, true);
+      // Roof
+      addBox(councilHall, 18.4, 0.9, 28.4, -25.5, 10.6, -2, matBrickLight);
+      // Back & Side walls
+      addBox(councilHall, 1.2, 10.4, 28, -34.2, 5.4, -2, matBrick);
+      addBox(councilHall, 18, 10.4, 1.2, -25.5, 5.4, -15.6, matBrick);
+      addBox(councilHall, 18, 10.4, 1.2, -25.5, 5.4, 11.6, matBrick);
+
+      // Carved Wooden Columns (Ustunlar)
+      const pillarGroup = new THREE.Group();
+      [-11, -5, 1, 7].forEach((pz) => {
+        const p = new THREE.Group();
+        p.position.set(-17.4, 0.4, pz);
+        addBox(p, 1.1, 0.9, 1.1, 0, 0.45, 0, matMarbleWhite);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 8.2, 12), matWood);
+        col.position.y = 4.9; col.castShadow = true; p.add(col);
+        addBox(p, 1.35, 0.7, 1.35, 0, 9.2, 0, matGold);
+        pillarGroup.add(p);
+      });
+      // Matching East colonnade columns
+      [-11, -5, 7].forEach((pz) => {
+        const p = new THREE.Group();
+        p.position.set(17.4, 0.4, pz);
+        addBox(p, 1.1, 0.9, 1.1, 0, 0.45, 0, matMarbleWhite);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 8.2, 12), matWood);
+        col.position.y = 4.9; col.castShadow = true; p.add(col);
+        addBox(p, 1.35, 0.7, 1.35, 0, 9.2, 0, matGold);
+        pillarGroup.add(p);
+      });
+      scene.add(pillarGroup);
+      registerInteractive(pillarGroup, 'ustun');
+
+      // Council Carpet
+      const cCarp = addBox(scene, 11, 0.08, 17, -25.5, 0.42, -2, matCarpet, false, true);
+      registerInteractive(cCarp, 'gilam');
+
+      // Council Table & Chairs (Stol va kursilar)
+      const councilTable = new THREE.Group();
+      councilTable.position.set(-25.5, 0.4, -2);
+      const tTop = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.28, 6), matWood);
+      tTop.position.y = 1.55; tTop.castShadow = true; councilTable.add(tTop);
+      const tPed = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 1.45, 6), matWoodDark);
+      tPed.position.y = 0.72; councilTable.add(tPed);
+      // Scroll map on table
+      addBox(councilTable, 2.1, 0.05, 1.4, 0, 1.72, 0, matMarbleWhite);
+      // Brass tea tray
+      const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.6, 0.08, 12), matGold);
+      tray.position.set(1.2, 1.73, 0.8); councilTable.add(tray);
+      // Chairs around table
+      [0, 1.57, 3.14, 4.71].forEach((ang) => {
+        const ch = new THREE.Group();
+        ch.position.set(Math.cos(ang) * 3.8, 0, Math.sin(ang) * 3.8);
+        ch.rotation.y = -ang + Math.PI / 2;
+        addBox(ch, 1.15, 0.9, 1.05, 0, 0.45, 0, matWoodDark);
+        addBox(ch, 1.0, 0.22, 0.92, 0, 0.95, 0, matVelvetBlue);
+        addBox(ch, 1.15, 1.25, 0.22, 0, 1.35, -0.45, matWood);
+        councilTable.add(ch);
+      });
+      scene.add(councilTable);
+      registerInteractive(councilTable, 'stol_kursi');
+
+      // Council Seating Divans (Majlis zalidagi o‘rindiqlar)
+      const seatsGroup = new THREE.Group();
+      [-10.5, -2, 6.5].forEach((sz, idx) => {
+        const seat = new THREE.Group();
+        seat.position.set(-31.2, 0.4, sz);
+        addBox(seat, 2.2, 0.85, 5.4, 0, 0.42, 0, matWoodDark);
+        addBox(seat, 2.0, 0.28, 5.0, 0, 0.95, 0, idx % 2 === 0 ? matVelvet : matVelvetBlue);
+        addBox(seat, 0.45, 1.15, 5.2, -0.95, 1.45, 0, matGold);
+        seatsGroup.add(seat);
+      });
+      scene.add(seatsGroup);
+      registerInteractive(seatsGroup, 'orindiq');
+
+      // ------------------------------------------------------------
+      // EAST WING: GUEST RECEPTION HALL (MEHMONXONA)
+      // ------------------------------------------------------------
+      const guestHall = new THREE.Group();
+      scene.add(guestHall);
+      addBox(guestHall, 18, 0.4, 28, 25.5, 0.2, -2, matMarbleWhite, false, true);
+      addBox(guestHall, 18.4, 0.9, 28.4, 25.5, 10.6, -2, matBrickLight);
+      addBox(guestHall, 1.2, 10.4, 28, 34.2, 5.4, -2, matBrick);
+      addBox(guestHall, 18, 10.4, 1.2, 25.5, 5.4, -15.6, matBrick);
+      addBox(guestHall, 18, 10.4, 1.2, 25.5, 5.4, 11.6, matBrick);
+
+      // Guest room wall with doorway & interactive wooden doors
+      addBox(guestHall, 1.0, 10.4, 8, 17.4, 5.4, -11.5, matBrick);
+      addBox(guestHall, 1.0, 10.4, 8, 17.4, 5.4, 7.5, matBrick);
+      addBox(guestHall, 1.0, 4.2, 10, 17.4, 8.5, -2, matTileBlue);
+
+      // Interior interactive wooden double doors
+      const gDoorL = new THREE.Group(); gDoorL.position.set(17.4, 0.4, -4.5);
+      addBox(gDoorL, 0.35, 6.0, 2.45, 0, 3.0, 1.22, matWood);
+      addBox(gDoorL, 0.42, 0.4, 0.3, 0, 2.8, 2.1, matGold);
+      scene.add(gDoorL);
+      const gDoorR = new THREE.Group(); gDoorR.position.set(17.4, 0.4, 0.5);
+      addBox(gDoorR, 0.35, 6.0, 2.45, 0, 3.0, -1.22, matWood);
+      addBox(gDoorR, 0.42, 0.4, 0.3, 0, 2.8, -2.1, matGold);
+      scene.add(gDoorR);
+      interiorDoorPivots.push({ pivot: gDoorL, dir: 1 }, { pivot: gDoorR, dir: -1 });
+      registerInteractive(gDoorL, 'eshik');
+      registerInteractive(gDoorR, 'eshik');
+
+      // Guest carpet & low reception table (Xontaxta)
+      const gCarp = addBox(scene, 11, 0.08, 16, 25.5, 0.42, -2, matCarpet, false, true);
+      registerInteractive(gCarp, 'gilam');
+      const xontaxta = new THREE.Group();
+      xontaxta.position.set(25.5, 0.4, -2);
+      addBox(xontaxta, 4.6, 0.25, 3.2, 0, 0.82, 0, matWood);
+      [[-1.9,-1.2],[1.9,-1.2],[-1.9,1.2],[1.9,1.2]].forEach(([lx,lz]) => addBox(xontaxta, 0.32, 0.8, 0.32, lx, 0.4, lz, matWoodDark));
+      // Golden teapot & bowls
+      const pot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), matGold);
+      pot.position.set(0, 1.22, 0); xontaxta.add(pot);
+      [-1, 1].forEach((bx) => {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.16, 10), matCeramicBlue);
+        bowl.position.set(bx * 0.9, 1.03, 0.3); xontaxta.add(bowl);
+      });
+      scene.add(xontaxta);
+      registerInteractive(xontaxta, 'stol_kursi');
+
+      // Cushions around xontaxta
+      [[-3.2, 0], [3.2, 0], [0, -2.5], [0, 2.5]].forEach(([cx, cz], i) => {
+        addBox(scene, 1.8, 0.34, 1.8, 25.5 + cx, 0.58, -2 + cz, i % 2 === 0 ? matVelvet : matVelvetBlue);
+      });
+
+      // ------------------------------------------------------------
+      // PALACE GARDEN (CHORBOG‘) & TREES
+      // ------------------------------------------------------------
+      const gardenFloor = addBox(scene, 72, 0.25, 22, 0, -0.05, -42, new THREE.MeshStandardMaterial({ color: 0x4e7a46, roughness: 0.95 }), false, true);
+      // Garden water channel (ariq)
+      addBox(scene, 2.2, 0.3, 22, 0, 0.02, -42, matWater, false, true);
+      addBox(scene, 36, 0.3, 2.0, 0, 0.02, -42, matWater, false, true);
+      // Garden stone pavilion (shiypon)
+      const gazebo = new THREE.Group();
+      gazebo.position.set(0, 0.1, -48);
+      addBox(gazebo, 7, 0.5, 7, 0, 0.25, 0, matMarbleWhite);
+      [[-2.8,-2.8],[2.8,-2.8],[-2.8,2.8],[2.8,2.8]].forEach(([gx,gz]) => {
+        const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.6, 8), matWood);
+        gp.position.set(gx, 2.8, gz); gazebo.add(gp);
+      });
+      const gRoof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 2.6, 4), matDome);
+      gRoof.rotation.y = Math.PI / 4; gRoof.position.y = 6.3; gazebo.add(gRoof);
+      scene.add(gazebo);
+
+      function createTree(x, z, type = 'cypress', scale = 1) {
+        const tg = new THREE.Group();
+        tg.position.set(x, 0, z);
+        tg.scale.setScalar(scale);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 2.6, 8), matWoodDark);
+        trunk.position.y = 1.3; trunk.castShadow = true; tg.add(trunk);
+        if (type === 'cypress') {
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x245633, roughness: 0.85 });
+          const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.5, 8.2, 10), leafMat);
+          foliage.position.y = 5.6; foliage.castShadow = true; tg.add(foliage);
+        } else {
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.85 });
+          const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 1), leafMat);
+          crown.position.y = 4.6; crown.castShadow = true; tg.add(crown);
+          const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 1), new THREE.MeshStandardMaterial({ color: 0x4c9149, roughness: 0.85 }));
+          crown2.position.set(1.4, 5.2, 0.8); tg.add(crown2);
+        }
+        scene.add(tg);
+        registerInteractive(tg, 'daraxt');
+      }
+
+      // Avenue cypresses
+      [-10, 10].forEach((tx) => {
+        [37, 45, 53].forEach((tz) => createTree(tx, tz, 'cypress', 1.05));
+      });
+      // Courtyard corners
+      [[-11, 21], [11, 21], [-11, 1], [11, 1]].forEach(([tx, tz]) => createTree(tx, tz, 'cypress', 0.82));
+      // Rear Chorbog‘ garden trees
+      [[-24, -37], [-14, -46], [-26, -48], [24, -37], [14, -46], [26, -48], [-8, -37], [8, -37]].forEach(([tx, tz], i) => {
+        createTree(tx, tz, i % 2 === 0 ? 'chinor' : 'cypress', 1.0 + (i % 3) * 0.1);
+      });
+
+      // Courtyard Braziers / Lanterns
+      function createBrazier(x, z) {
+        const bg = new THREE.Group();
+        bg.position.set(x, 0.15, z);
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.2, 8), matBronze);
+        stand.position.y = 1.1; bg.add(stand);
+        const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), matLanternGlow.clone());
+        flame.position.y = 2.5; bg.add(flame);
+        flickeringMeshes.push(flame);
+        const pl = new THREE.PointLight(0xffb84d, 0.65, 16, 1.8);
+        pl.position.set(0, 2.9, 0); bg.add(pl);
+        flickeringLights.push({ light: pl, base: 0.65, phase: Math.random() * 6 });
+        scene.add(bg);
+      }
+      [[-5.5, 34], [5.5, 34], [-5.2, 22], [5.2, 22], [-5.5, -5.5], [5.5, -5.5]].forEach(([x, z]) => createBrazier(x, z));
+
+      // ------------------------------------------------------------
+      // ANIMATED HISTORICAL FIGURES (SERVANTS & COUNCIL SCENE)
+      // ------------------------------------------------------------
+      function createPerson(robeColor, turbanColor = 0xf2ead7, hasTray = false) {
+        const p = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 2.1, 10), new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.8 }));
+        body.position.y = 1.05; body.castShadow = true; p.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd9a77e, roughness: 0.7 }));
+        head.position.y = 2.4; p.add(head);
+        const turban = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.14, 8, 14), new THREE.MeshStandardMaterial({ color: turbanColor, roughness: 0.75 }));
+        turban.rotation.x = Math.PI / 2; turban.position.y = 2.58; p.add(turban);
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 8), new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.8 }));
+        armL.position.set(-0.52, 1.55, 0.25); armL.rotation.x = -0.6; p.add(armL);
+        const armR = armL.clone();
+        armR.position.x = 0.52; p.add(armR);
+        if (hasTray) {
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.08, 10), matGold);
+          tr.position.set(0, 1.5, 0.65); p.add(tr);
+        }
+        p.userData.armL = armL;
+        p.userData.armR = armR;
+        return p;
+      }
+
+      // Walking Courtyard Servants
+      const servant1 = createPerson(0x1f6e75, 0xf2ead7, true);
+      scene.add(servant1);
+      servants.push({ mesh: servant1, path: [[7.5, 16], [7.5, -2], [-7.5, -2], [-7.5, 16]], progress: 0.1, speed: 0.045 });
+
+      const servant2 = createPerson(0x8c5a2b, 0xefe4ce, true);
+      scene.add(servant2);
+      servants.push({ mesh: servant2, path: [[-10, 21], [10, 21], [10, 12], [-10, 12]], progress: 0.6, speed: 0.038 });
+
+      // Animated Council Scene Members (Majlis zali)
+      const councilCoords = [[-25.5, -5.8, 0], [-29.3, -2, Math.PI / 2], [-21.7, -2, -Math.PI / 2], [-25.5, 1.8, Math.PI]];
+      const councilColors = [0x143866, 0x7a1c28, 0x205d47, 0x6e471c];
+      councilCoords.forEach(([cx, cz, ry], i) => {
+        const m = createPerson(councilColors[i], i === 0 ? 0xf3d67c : 0xf2ead7, false);
+        m.position.set(cx, 0.4, cz);
+        m.rotation.y = ry;
+        scene.add(m);
+        councilMembers.push({ mesh: m, phase: i * 1.6, baseY: 0.4 });
+      });
+
+      loaderFill.style.width = '88%';
+      loaderStatus.textContent = 'Interaktiv boshqaruv ishga tushirilmoqda…';
+
+      // ============================================================
+      // 6. CAMERA SMOOTH TRANSITIONS & TOUR
+      // ============================================================
+      let camGoal = null;
+      let targetGoal = null;
+      let currentTourIndex = 0;
+      let tourAutoPlaying = false;
+      let tourAutoTimer = null;
+
+      function flyTo(posArr, targetArr, instant = false) {
+        if (instant) {
+          camera.position.set(posArr[0], posArr[1], posArr[2]);
+          controls.target.set(targetArr[0], targetArr[1], targetArr[2]);
+          controls.update();
+          camGoal = null; targetGoal = null;
+          return;
+        }
+        camGoal = new THREE.Vector3(posArr[0], posArr[1], posArr[2]);
+        targetGoal = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);
+      }
+
+      // Build Tour Dots
+      function renderTourUI() {
+        tourDotsEl.innerHTML = '';
+        TOUR_STOPS.forEach((s, i) => {
+          const d = document.createElement('button');
+          d.className = 'tour-dot' + (i === currentTourIndex ? ' active' : '');
+          d.title = s.title;
+          d.addEventListener('click', () => goToTourStop(i, true));
+          tourDotsEl.appendChild(d);
+        });
+        tourLabelEl.textContent = TOUR_STOPS[currentTourIndex].title;
+      }
+
+      function goToTourStop(idx, stopAuto = false) {
+        currentTourIndex = (idx + TOUR_STOPS.length) % TOUR_STOPS.length;
+        const stop = TOUR_STOPS[currentTourIndex];
+        // Auto-open gate when viewing gate or entering courtyard
+        if (stop.id === 'gate' || stop.id === 'courtyard') setGateState(true);
+        if (stop.id === 'guest') setDoorsState(true);
+        flyTo(stop.pos, stop.target);
+        showInfoCard(stop.kicker, stop.title, stop.desc, stop.fact);
+        renderTourUI();
+        if (stopAuto && tourAutoPlaying) toggleAutoTour(false);
+        if (activeTab === 'rooms') renderSidePanel();
+      }
+
+      function toggleAutoTour(forceState) {
+        tourAutoPlaying = typeof forceState === 'boolean' ? forceState : !tourAutoPlaying;
+        const btn = document.getElementById('btn-tour-toggle');
+        if (tourAutoPlaying) {
+          btn.classList.add('active');
+          btn.querySelector('span').textContent = 'To‘xtatish';
+          goToTourStop(currentTourIndex, false);
+          clearInterval(tourAutoTimer);
+          tourAutoTimer = setInterval(() => goToTourStop(currentTourIndex + 1, false), 6500);
+        } else {
+          btn.classList.remove('active');
+          btn.querySelector('span').textContent = 'Sayohat';
+          clearInterval(tourAutoTimer);
+        }
+      }
+
+      document.getElementById('btn-tour-toggle').addEventListener('click', () => toggleAutoTour());
+      document.getElementById('btn-tour-prev').addEventListener('click', () => goToTourStop(currentTourIndex - 1, true));
+      document.getElementById('btn-tour-next').addEventListener('click', () => goToTourStop(currentTourIndex + 1, true));
+
+      // Gate & Doors controls
+      function setGateState(open) {
+        isGateOpen = open;
+        const b = document.getElementById('btn-gate');
+        b.textContent = isGateOpen ? 'Darvoza: Ochiq' : 'Darvoza: Yopiq';
+        b.classList.toggle('active', isGateOpen);
+      }
+
+      function setDoorsState(open) {
+        areDoorsOpen = open;
+        const b = document.getElementById('btn-doors');
+        b.textContent = areDoorsOpen ? 'Eshiklar: Ochiq' : 'Eshiklar: Yopiq';
+        b.classList.toggle('active', areDoorsOpen);
+      }
+
+      document.getElementById('btn-gate').addEventListener('click', () => {
+        setGateState(!isGateOpen);
+        showToast(isGateOpen ? 'Asosiy saroy darvozasi ochildi' : 'Asosiy saroy darvozasi yopildi');
+      });
+
+      document.getElementById('btn-doors').addEventListener('click', () => {
+        setDoorsState(!areDoorsOpen);
+        showToast(areDoorsOpen ? 'Ichki yog‘och eshiklar ochildi' : 'Ichki yog‘och eshiklar yopildi');
+      });
+
+      document.getElementById('btn-orbit').addEventListener('click', (e) => {
+        autoOrbit = !autoOrbit;
+        e.currentTarget.classList.toggle('active', autoOrbit);
+        controls.autoRotate = autoOrbit;
+        controls.autoRotateSpeed = 0.65;
+        showToast(autoOrbit ? 'Kamera sekin aylanishga o‘tdi' : 'Avto-aylanish to‘xtatildi');
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        toggleAutoTour(false);
+        currentTourIndex = 0;
+        renderTourUI();
+        flyTo(TOUR_STOPS[0].pos, TOUR_STOPS[0].target);
+        infoCard.classList.remove('visible');
+        showToast('Kamera boshlang‘ich holatga qaytdi');
+      });
+
+      // Day / Sunset-Evening Lighting Mood
+      document.getElementById('btn-lighting').addEventListener('click', (e) => {
+        isSunsetMode = !isSunsetMode;
+        e.currentTarget.classList.toggle('active', isSunsetMode);
+        document.getElementById('lighting-label').textContent = isSunsetMode ? 'Shom' : 'Kunduz';
+        if (isSunsetMode) {
+          scene.background = new THREE.Color(0x132240);
+          scene.fog = new THREE.FogExp2(0x162442, 0.0055);
+          sunLight.color.setHex(0xffa45b);
+          sunLight.intensity = 0.48;
+          hemiLight.intensity = 0.34;
+          renderer.toneMappingExposure = 1.15;
+          showToast('Shom rejimi: qandil va chiroqlar yorqinroq ko‘rinadi');
+        } else {
+          scene.background = new THREE.Color(0x9bc4e8);
+          scene.fog = new THREE.FogExp2(0xcde0f0, 0.0046);
+          sunLight.color.setHex(0xfff1cf);
+          sunLight.intensity = 1.35;
+          hemiLight.intensity = 0.78;
+          renderer.toneMappingExposure = 1.05;
+          showToast('Kunduzgi yoritish yoqildi');
+        }
+      });
+
+      // ============================================================
+      // 7. SIDE PANEL TABS (ROOMS / 14 OBJECTS / CONTROLS)
+      // ============================================================
+      let activeTab = 'rooms';
+      document.querySelectorAll('.panel-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeTab = tab.dataset.tab;
+          document.querySelectorAll('.panel-tab').forEach((t) => t.classList.toggle('active', t === tab));
+          renderSidePanel();
+        });
+      });
+
+      function renderSidePanel() {
+        panelBody.innerHTML = '';
+        if (activeTab === 'rooms') {
+          const title = document.createElement('div');
+          title.className = 'panel-section-title';
+          title.textContent = 'Saroy bo‘limlari (7 bosqich)';
+          panelBody.appendChild(title);
+
+          TOUR_STOPS.forEach((s, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'list-item' + (i === currentTourIndex ? ' active' : '');
+            btn.innerHTML = `<div><div class="list-item-name">${s.title}</div><div class="list-item-sub">Kamerani o‘tkazish</div></div><span class="list-badge">${s.badge}</span>`;
+            btn.addEventListener('click', () => goToTourStop(i, true));
+            panelBody.appendChild(btn);
+          });
+        } else if (activeTab === 'objects') {
+          const title = document.createElement('div');
+          title.className = 'panel-section-title';
+          title.textContent = 'Tarixiy obyektlar (bosib ko‘ring)';
+          panelBody.appendChild(title);
+
+          Object.keys(OBJECT_INFO).filter((k) => k !== 'darvoza').forEach((key) => {
+            const item = OBJECT_INFO[key];
+            const btn = document.createElement('button');
+            btn.className = 'list-item';
+            btn.innerHTML = `<div><div class="list-item-name">${item.name}</div><div class="list-item-sub">${item.category}</div></div><span class="list-badge">Ko‘rish</span>`;
+            btn.addEventListener('click', () => {
+              if (key === 'eshik') setDoorsState(true);
+              flyTo(item.focusPos, item.focusTarget);
+              showInfoCard(item.category, item.name, item.role, item.significance);
+            });
+            panelBody.appendChild(btn);
+          });
+        } else {
+          const title = document.createElement('div');
+          title.className = 'panel-section-title';
+          title.textContent = 'Interaktiv boshqaruv';
+          panelBody.appendChild(title);
+
+          const grid = document.createElement('div');
+          grid.className = 'control-grid';
+          grid.innerHTML = `
+            <button class="btn" id="p-gate">${isGateOpen ? 'Darvozani yopish' : 'Darvozani ochish'}</button>
+            <button class="btn" id="p-doors">${areDoorsOpen ? 'Eshiklarni yopish' : 'Eshiklarni ochish'}</button>
+            <button class="btn" id="p-tour">${tourAutoPlaying ? 'Sayohatni to‘xtat' : 'Avto-sayohat'}</button>
+            <button class="btn" id="p-reset">Boshlang‘ich joy</button>
+          `;
+          panelBody.appendChild(grid);
+          grid.querySelector('#p-gate').addEventListener('click', () => { setGateState(!isGateOpen); renderSidePanel(); });
+          grid.querySelector('#p-doors').addEventListener('click', () => { setDoorsState(!areDoorsOpen); renderSidePanel(); });
+          grid.querySelector('#p-tour').addEventListener('click', () => { toggleAutoTour(); renderSidePanel(); });
+          grid.querySelector('#p-reset').addEventListener('click', () => document.getElementById('btn-reset').click());
+
+          const guide = document.createElement('div');
+          guide.className = 'hint-box';
+          guide.innerHTML = `
+            <strong>Boshqarish qulayliklari:</strong><br/>
+            • <strong>Aylantirish:</strong> sichqoncha chap tugmasi / barmoq bilan surish.<br/>
+            • <strong>Yaqinlashtirish:</strong> g‘ildirak / ikki barmoq.<br/>
+            • <strong>Ma’lumot olish:</strong> taxt, favvora, darvoza, ustun, gilam, eshik va boshqa obyektlarni bosing.
+          `;
+          panelBody.appendChild(guide);
+        }
+      }
+
+      // ============================================================
+      // 8. RAYCASTER (CLICK & HOVER INTERACTIVITY)
+      // ============================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      function getHit(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableGroups, true);
+        return hits.length > 0 ? hits[0].object : null;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        // Cancel camera fly-to when user manually interacts
+        camGoal = null; targetGoal = null;
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const hit = getHit(e.clientX, e.clientY);
+        if (hit && hit.userData.infoId && OBJECT_INFO[hit.userData.infoId]) {
+          renderer.domElement.style.cursor = 'pointer';
+          tooltipEl.textContent = OBJECT_INFO[hit.userData.infoId].name;
+          tooltipEl.style.left = e.clientX + 'px';
+          tooltipEl.style.top = e.clientY + 'px';
+          tooltipEl.classList.add('visible');
+        } else {
+          renderer.domElement.style.cursor = 'grab';
+          tooltipEl.classList.remove('visible');
+        }
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist > 6) return; // Drag, not click
+        const hit = getHit(e.clientX, e.clientY);
+        if (!hit || !hit.userData.infoId) return;
+        const id = hit.userData.infoId;
+        if (id === 'darvoza') {
+          setGateState(!isGateOpen);
+          showToast(isGateOpen ? 'Darvoza ochildi' : 'Darvoza yopildi');
+        } else if (id === 'eshik') {
+          setDoorsState(!areDoorsOpen);
+          showToast(areDoorsOpen ? 'Yog‘och eshiklar ochildi' : 'Yog‘och eshiklar yopildi');
+        }
+        const info = OBJECT_INFO[id];
+        if (info) {
+          showInfoCard(info.category, info.name, info.role, info.significance);
+        }
+      });
+
+      // Resize handler
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ============================================================
+      // 9. ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        // Smooth camera fly-to
+        if (camGoal && targetGoal) {
+          camera.position.lerp(camGoal, 0.055);
+          controls.target.lerp(targetGoal, 0.065);
+          if (camera.position.distanceTo(camGoal) < 0.25 && controls.target.distanceTo(targetGoal) < 0.2) {
+            camGoal = null; targetGoal = null;
+          }
+        }
+
+        // Gate open/close animation
+        const gateAngle = isGateOpen ? 1.52 : 0;
+        if (gatePivots.left && gatePivots.right) {
+          gatePivots.left.rotation.y += (-gateAngle - gatePivots.left.rotation.y) * 0.06;
+          gatePivots.right.rotation.y += (gateAngle - gatePivots.right.rotation.y) * 0.06;
+        }
+
+        // Interior doors open/close
+        const doorAngle = areDoorsOpen ? 1.38 : 0;
+        interiorDoorPivots.forEach(({ pivot, dir }) => {
+          pivot.rotation.y += (doorAngle * dir - pivot.rotation.y) * 0.07;
+        });
+
+        // Fountain droplets & ripple
+        fountainDrops.forEach((d) => {
+          d.phase = (d.phase + dt * d.speed) % 1;
+          const t = d.phase;
+          const r = 0.22 + t * d.radius;
+          const y = 3.6 + 4 * d.height * t * (1 - t) - t * 2.7;
+          d.mesh.position.set(Math.cos(d.angle) * r, Math.max(0.95, y), Math.sin(d.angle) * r);
+          const sc = 0.7 + Math.sin(t * Math.PI) * 0.6;
+          d.mesh.scale.setScalar(sc);
+        });
+        if (fountainRipple) {
+          const rp = (elapsed * 0.55) % 1;
+          fountainRipple.scale.setScalar(1 + rp * 3.5);
+          fountainRipple.material.opacity = (1 - rp) * 0.55;
+        }
+
+        // Flickering chandeliers & braziers
+        const modeBoost = isSunsetMode ? 1.75 : 1.0;
+        flickeringLights.forEach((fl) => {
+          fl.light.intensity = (fl.base + Math.sin(elapsed * 5.2 + fl.phase) * 0.14 + Math.sin(elapsed * 11.4 + fl.phase) * 0.06) * modeBoost;
+        });
+        flickeringMeshes.forEach((fm, idx) => {
+          const s = 0.94 + Math.sin(elapsed * 7 + idx) * 0.09;
+          fm.scale.setScalar(s);
+        });
+
+        // Walking Servants
+        servants.forEach((s) => {
+          s.progress = (s.progress + dt * s.speed) % 1;
+          const pts = s.path;
+          const total = pts.length;
+          const scaled = s.progress * total;
+          const i = Math.floor(scaled) % total;
+          const j = (i + 1) % total;
+          const frac = scaled - Math.floor(scaled);
+          const x = pts[i][0] + (pts[j][0] - pts[i][0]) * frac;
+          const z = pts[i][1] + (pts[j][1] - pts[i][1]) * frac;
+          s.mesh.position.set(x, 0.15 + Math.abs(Math.sin(elapsed * 6.5)) * 0.08, z);
+          s.mesh.rotation.y = Math.atan2(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+        });
+
+        // Council Hall historical scene gentle gesturing
+        councilMembers.forEach((cm) => {
+          cm.mesh.position.y = cm.baseY + Math.sin(elapsed * 1.4 + cm.phase) * 0.03;
+          cm.mesh.userData.armL.rotation.x = -0.6 + Math.sin(elapsed * 2.1 + cm.phase) * 0.18;
+          cm.mesh.userData.armR.rotation.x = -0.6 + Math.cos(elapsed * 1.8 + cm.phase) * 0.22;
+        });
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      // Initialize UI & Launch
+      renderTourUI();
+      renderSidePanel();
+      if (window.innerWidth <= 900) sidePanel.classList.add('collapsed');
+
+      loaderFill.style.width = '100%';
+      loaderStatus.textContent = 'Tayyor!';
+      setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+        showInfoCard(
+          TOUR_STOPS[0].kicker,
+          TOUR_STOPS[0].title,
+          TOUR_STOPS[0].desc,
+          TOUR_STOPS[0].fact
+        );
+      }, 450);
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
